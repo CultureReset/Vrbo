@@ -302,18 +302,31 @@ export function popularDestinations(
   limit = 8,
   db: Db = defaultDb(),
 ): { city: string; region: string; country: string; listings: number; fromRate: number; photo: string | null }[] {
+  // The grouping and the photo lookup have to happen in separate passes:
+  // SQLite refuses a correlated subquery that references an aggregate from the
+  // same SELECT list ("misuse of aggregate function MIN()"), so the group is
+  // closed off in a derived table first and its sample id joined against after.
   return db.all(
-    `SELECT p.city                AS city,
-            p.region              AS region,
-            p.country             AS country,
-            COUNT(*)              AS listings,
-            MIN(p.base_nightly_rate) AS fromRate,
+    `SELECT d.city,
+            d.region,
+            d.country,
+            d.listings,
+            d.fromRate,
             (SELECT url FROM property_photos ph
-              WHERE ph.property_id = MIN(p.id) ORDER BY ph.position LIMIT 1) AS photo
-       FROM properties p
-      WHERE p.status = 'published'
-      GROUP BY p.city, p.region, p.country
-      ORDER BY listings DESC, city
+              WHERE ph.property_id = d.sampleId
+              ORDER BY ph.position LIMIT 1) AS photo
+       FROM (
+         SELECT city,
+                region,
+                country,
+                COUNT(*)                AS listings,
+                MIN(base_nightly_rate)  AS fromRate,
+                MIN(id)                 AS sampleId
+           FROM properties
+          WHERE status = 'published'
+          GROUP BY city, region, country
+       ) d
+      ORDER BY d.listings DESC, d.city
       LIMIT ?`,
     [limit],
   );
