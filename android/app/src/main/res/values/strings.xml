@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vrbo</string>
+
+    <!--
+      Content descriptions. Every icon-only control in the app has one, because
+      an unlabelled icon button is silent to TalkBack — and a booking flow that
+      cannot be completed with a screen reader is not a finished booking flow.
+    -->
+    <string name="cd_back">Back</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_filters">Filters</string>
+    <string name="cd_save">Save to a wishlist</string>
+    <string name="cd_unsave">Remove from wishlist</string>
+    <string name="cd_share">Share</string>
+    <string name="cd_photo_next">Next photo</string>
+    <string name="cd_photo_previous">Previous photo</string>
+    <string name="cd_call">Call</string>
+    <string name="cd_message">Message</string>
+    <string name="cd_more">More options</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_refresh">Refresh</string>
+</resources>

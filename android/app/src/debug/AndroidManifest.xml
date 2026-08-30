@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      The debug build talks to a local API over plain HTTP, which API 28+
+      blocks by default. Confined to the debug manifest and to the two hosts
+      that matter, so the release build never gains cleartext by accident.
+    -->
+    <application
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what the pre-Compose window needs; the palette lives in Theme.kt. -->
+    <color name="splash_background">#0B4A6F</color>
+    <color name="window_background">#FBFAF8</color>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!--
+      The session token is deliberately NOT backed up. Restoring a signed-in
+      session onto a different device is a security problem, not a convenience.
+    -->
+    <exclude domain="sharedpref" path="vrbo_session.xml" />
+    <exclude domain="file" path="datastore/vrbo_session.preferences_pb" />
+</full-backup-content>
