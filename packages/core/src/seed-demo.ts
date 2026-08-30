@@ -12,7 +12,7 @@
  */
 
 import type { Booking, GuestCounts, ReviewCategories } from '@vrbo/shared/types';
-import { addDays, today } from '@vrbo/shared/dates';
+import { addDays, nowISO, today } from '@vrbo/shared/dates';
 import { db as defaultDb, type Db } from '@vrbo/db/client';
 import {
   bookings as bookingRepo,
@@ -24,6 +24,8 @@ import {
 } from '@vrbo/db/repositories';
 import { createBooking, cancelBooking, complete, checkIn } from './booking/service.ts';
 import { runPayout } from './payouts/service.ts';
+import { generateTurnovers } from './housekeeping/service.ts';
+import { housekeeping as hkRepo } from '@vrbo/db/repositories';
 
 const TRAVELER_EMAILS = [
   'jordan@example.com',
@@ -70,6 +72,8 @@ export type DemoSeedResult = {
   cancelled: number;
   reviews: number;
   payouts: number;
+  staff: number;
+  tasks: number;
 };
 
 export function seedDemo(db: Db = defaultDb(), opts: { log?: (m: string) => void } = {}): DemoSeedResult {
@@ -90,6 +94,8 @@ export function seedDemo(db: Db = defaultDb(), opts: { log?: (m: string) => void
     cancelled: 0,
     reviews: 0,
     payouts: 0,
+    staff: 0,
+    tasks: 0,
   };
 
   // Deterministic pseudo-randomness — the same seed every run, so screenshots
@@ -264,6 +270,18 @@ export function seedDemo(db: Db = defaultDb(), opts: { log?: (m: string) => void
   log(`Seeded ${result.payouts} payout batches`);
 
   seedHostReplies(db);
+
+  // --- Housekeeping ---------------------------------------------------------
+  const accounts = [...new Set(props.map((p) => p.accountId))];
+  for (const accountId of accounts) {
+    result.staff += seedCleaners(accountId, props.filter((p) => p.accountId === accountId).map((p) => p.id), db);
+    seedTurnoverTemplate(accountId, db);
+    const generated = generateTurnovers(accountId, { from: addDays(now, -30), to: addDays(now, 45) }, db);
+    result.tasks += generated.created;
+  }
+  assignAndProgressTasks(db);
+  log(`Seeded ${result.staff} cleaners and ${result.tasks} housekeeping tasks`);
+
   return result;
 }
 
@@ -345,6 +363,112 @@ function seedHostReplies(db: Db): void {
         senderId: owner.user_id,
         senderRole: 'host',
         body: replies[i % replies.length],
+      },
+      db,
+    );
+  });
+}
+
+const CLEANER_NAMES = [
+  ['Rosa Delgado', 'cleaner', 9500],
+  ['Ana Beltrán', 'cleaner', 9000],
+  ['Dmitri Volkov', 'maintenance', 12000],
+  ['Grace Adeyemi', 'cleaner', 9500],
+  ['Tom Hargreaves', 'inspector', 7500],
+] as const;
+
+/** Two or three cleaners per account, one of them scoped to a single property. */
+function seedCleaners(accountId: string, propertyIds: string[], db: Db): number {
+  const count = Math.min(3, Math.max(2, propertyIds.length));
+  const palette = ['#2f6fa8', '#b8532c', '#2c9464', '#8a5a00', '#6b4f9e'];
+
+  for (let i = 0; i < count; i++) {
+    const [name, role, rate] = CLEANER_NAMES[(propertyIds.length + i) % CLEANER_NAMES.length];
+    hkRepo.createStaff(
+      {
+        accountId,
+        name,
+        role: role as 'cleaner',
+        phone: `+1-555-01${String(10 + i).padStart(2, '0')}`,
+        email: `${name.split(' ')[0].toLowerCase()}@cleaners.example`,
+        // The last one is scoped to a single property, so the permission path
+        // has real data behind it.
+        propertyIds: i === count - 1 && propertyIds.length > 1 ? [propertyIds[0]] : [],
+        defaultRate: rate,
+        color: palette[i % palette.length],
+      },
+      db,
+    );
+  }
+  return count;
+}
+
+function seedTurnoverTemplate(accountId: string, db: Db): void {
+  const items = [
+    ['Strip and remake all beds', null],
+    ['Wash, dry and put away all linens', null],
+    ['Clean and sanitise the kitchen', 'Kitchen'],
+    ['Empty the fridge of guest food', 'Kitchen'],
+    ['Deep clean every bathroom', 'Bathrooms'],
+    ['Vacuum and mop all floors', null],
+    ['Take out all rubbish and recycling', null],
+    ['Restock consumables and toiletries', null],
+    ['Check for damage and report anything found', null],
+    ['Reset thermostat, close windows, lock up', null],
+  ] as const;
+
+  hkRepo.createTemplate(
+    {
+      accountId,
+      propertyId: null,
+      name: 'Standard turnover',
+      kind: 'turnover',
+      items: items.map(([label, room], i) => ({ id: `chk_${i}`, label, room, required: i < 8 })),
+      durationMin: 150,
+      active: true,
+    },
+    db,
+  );
+}
+
+/**
+ * Puts the seeded tasks into a realistic spread of states: past jobs finished
+ * and verified, today's in progress, upcoming ones assigned, and a couple left
+ * unassigned so the board has something to act on.
+ */
+function assignAndProgressTasks(db: Db): void {
+  const now = today();
+  const tasks = hkRepo.listTasks({ limit: 500 }, db);
+
+  tasks.forEach((task, i) => {
+    const staff = hkRepo
+      .listStaff(task.accountId, {}, db)
+      .filter((s) => hkRepo.staffCoversProperty(s, task.propertyId));
+    if (staff.length === 0) return;
+
+    // Leave roughly one in seven unassigned — that is the queue a manager works.
+    if (i % 7 === 6 && task.dueDate >= now) return;
+
+    const person = staff[i % staff.length];
+    const past = task.dueDate < now;
+    const isToday = task.dueDate === now;
+
+    const checklist = task.checklist.map((item, idx) => ({
+      ...item,
+      done: past || (isToday && idx < Math.ceil(task.checklist.length / 2)),
+      doneAt: past || (isToday && idx < Math.ceil(task.checklist.length / 2)) ? nowISO() : null,
+    }));
+
+    hkRepo.updateTask(
+      task.id,
+      {
+        staffId: person.id,
+        cost: person.defaultRate,
+        checklist,
+        status: past ? (i % 3 === 0 ? 'verified' : 'done') : isToday ? 'in_progress' : 'assigned',
+        startedAt: past || isToday ? nowISO() : null,
+        completedAt: past ? nowISO() : null,
+        verifiedAt: past && i % 3 === 0 ? nowISO() : null,
       },
       db,
     );

@@ -78,6 +78,18 @@ export const channelCodec: Codec = { enabled: 'bool' };
 
 export const auditCodec: Codec = { changes: 'json' };
 
+export const staffCodec: Codec = { property_ids: 'csv', active: 'bool' };
+
+export const taskTemplateCodec: Codec = { items: 'json', active: 'bool' };
+
+export const taskCodec: Codec = {
+  checklist: 'json',
+  photos: 'json',
+  is_same_day: 'bool',
+};
+
+export const taskEventCodec: Codec = {};
+
 /** Lookup by table name, used by generic helpers and the admin data browser. */
 export const CODECS: Record<string, Codec> = {
   users: userCodec,
@@ -111,4 +123,8 @@ export const CODECS: Record<string, Codec> = {
   saved_searches: savedSearchCodec,
   channel_connections: channelCodec,
   audit_events: auditCodec,
+  staff: staffCodec,
+  task_templates: taskTemplateCodec,
+  tasks: taskCodec,
+  task_events: taskEventCodec,
 };

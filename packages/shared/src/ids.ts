@@ -29,6 +29,10 @@ export const ID_PREFIXES = {
   savedSearch: 'ss',
   channel: 'chn',
   audit: 'aud',
+  staff: 'stf',
+  template: 'tpl',
+  task: 'tsk',
+  taskEvent: 'tev',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

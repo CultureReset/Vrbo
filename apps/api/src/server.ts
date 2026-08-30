@@ -8,6 +8,7 @@
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import '@vrbo/core';
+import { configurePaymentProviderFromEnv, getPaymentProvider } from '@vrbo/core';
 import { closeDatabase, databasePath, db } from '@vrbo/db/client';
 import { appliedMigrations, loadMigrations } from '@vrbo/db/migrate';
 import { users as userRepo } from '@vrbo/db/repositories';
@@ -28,6 +29,8 @@ import { publicRoutes } from './routes/public.ts';
 import { travelerRoutes } from './routes/traveler.ts';
 import { partnerRoutes } from './routes/partner.ts';
 import { adminRoutes } from './routes/admin.ts';
+import { housekeepingRoutes } from './routes/housekeeping.ts';
+import { webhookRoutes } from './routes/webhooks.ts';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const HOST = process.env.HOST ?? '0.0.0.0';
@@ -52,6 +55,8 @@ router.use(authRoutes, '/api/auth');
 router.use(publicRoutes, '/api');
 router.use(travelerRoutes, '/api');
 router.use(partnerRoutes, '/api/partner');
+router.use(housekeepingRoutes, '/api/partner');
+router.use(webhookRoutes, '/api/webhooks');
 router.use(adminRoutes, '/api/admin');
 
 router.get('/api/health', () => {
@@ -179,6 +184,9 @@ if (isMain) {
     process.exit(1);
   }
 
+  // Installs Stripe when STRIPE_SECRET_KEY is set, otherwise the simulator.
+  configurePaymentProviderFromEnv();
+
   // Housekeeping that would otherwise accumulate forever.
   userRepo.purgeExpiredSessions(db());
 
@@ -187,6 +195,8 @@ if (isMain) {
     console.log(`Vrbo replica API listening on http://${HOST}:${PORT}`);
     console.log(`Database: ${databasePath()}`);
     console.log(`Routes:   http://localhost:${PORT}/api`);
+    const provider = getPaymentProvider();
+    console.log(`Payments: ${provider.name}${provider.live ? '' : ' (simulated — no card is charged)'}`);
   });
 
   const shutdown = () => {

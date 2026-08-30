@@ -15,3 +15,4 @@ export * as payments from './payments.ts';
 export * as messaging from './messaging.ts';
 export * as reviews from './reviews.ts';
 export * as misc from './misc.ts';
+export * as housekeeping from './housekeeping.ts';

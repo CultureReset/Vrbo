@@ -663,8 +663,18 @@ export type Payment = Timestamped & {
   capturedAt: string | null;
   failedAt: string | null;
   failureReason: string | null;
-  /** Idempotency key — a retry must never double-charge. */
+  /** OUR idempotency key, generated before the processor is called. */
   externalRef: string;
+
+  /** Which processor handled this — 'simulated' until one is configured. */
+  provider: string;
+  /** THEIR charge id. What a later refund must be issued against. */
+  providerRef: string | null;
+  /** Tokenised instrument held at the processor. Never a card number. */
+  instrumentToken: string | null;
+  brand: string | null;
+  /** Set when the issuer wants 3-D Secure; the client completes the challenge. */
+  clientSecret: string | null;
 };
 
 export const PAYMENT_STATUSES = [
@@ -690,6 +700,8 @@ export type Refund = Timestamped & {
   reason: string;
   status: 'pending' | 'completed' | 'failed';
   processedAt: string | null;
+  provider: string;
+  providerRef: string | null;
 };
 
 /**
@@ -1042,4 +1054,149 @@ export type CalendarNight = {
   /** True on the first night of a reservation — drives the grid's pill start. */
   isCheckIn: boolean;
   isCheckOut: boolean;
+};
+
+// ---------------------------------------------------------------------------
+// Housekeeping & operations
+// ---------------------------------------------------------------------------
+
+export const STAFF_ROLES = ['cleaner', 'maintenance', 'inspector', 'manager'] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/**
+ * Someone who does the work. Deliberately not a platform user: most cleaners
+ * never sign in. `userId` links them to an account member when they do.
+ */
+export type Staff = Timestamped & {
+  id: ID;
+  accountId: ID;
+  userId: ID | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: StaffRole;
+  /** Empty means available for every property on the account. */
+  propertyIds: ID[];
+  /** Minor units per completed job. */
+  defaultRate: number;
+  color: string;
+  active: boolean;
+  notes: string | null;
+};
+
+export const TASK_KINDS = [
+  'turnover',
+  'deep_clean',
+  'inspection',
+  'maintenance',
+  'restock',
+  'custom',
+] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
+export const TASK_STATUSES = [
+  'unassigned',
+  'assigned',
+  'in_progress',
+  'blocked',
+  'done',
+  'verified',
+  'cancelled',
+] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+
+export const TASK_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+
+export type ChecklistItem = {
+  id: string;
+  label: string;
+  room: string | null;
+  required: boolean;
+  done: boolean;
+  doneAt: string | null;
+};
+
+export type TaskTemplate = Timestamped & {
+  id: ID;
+  accountId: ID;
+  /** null applies the template to every property on the account. */
+  propertyId: ID | null;
+  name: string;
+  kind: TaskKind;
+  items: Omit<ChecklistItem, 'done' | 'doneAt'>[];
+  durationMin: number;
+  active: boolean;
+};
+
+export type Task = Timestamped & {
+  id: ID;
+  accountId: ID;
+  propertyId: ID;
+  bookingId: ID | null;
+  templateId: ID | null;
+  staffId: ID | null;
+
+  kind: TaskKind;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+
+  dueDate: CalendarDate;
+  /** 'HH:MM' window within the due date, e.g. between checkout and check-in. */
+  windowFrom: string | null;
+  windowTo: string | null;
+  durationMin: number;
+
+  checklist: ChecklistItem[];
+  notes: string | null;
+  photos: { url: string; caption: string | null }[];
+
+  cost: number;
+  /** Checkout and the next check-in fall on the same date. */
+  isSameDay: boolean;
+
+  startedAt: string | null;
+  completedAt: string | null;
+  verifiedAt: string | null;
+  verifiedBy: ID | null;
+  blockedReason: string | null;
+};
+
+export type TaskEvent = {
+  id: ID;
+  taskId: ID;
+  at: string;
+  actorId: ID | null;
+  actorName: string | null;
+  action: string;
+  detail: string | null;
+};
+
+/** A task with the context an operations screen needs beside it. */
+export type TaskWithContext = {
+  task: Task;
+  property: { id: ID; title: string; reference: string; city: string; region: string } | null;
+  staff: { id: ID; name: string; color: string; phone: string | null } | null;
+  booking: {
+    id: ID;
+    reference: string;
+    checkOut: CalendarDate;
+    guestName: string | null;
+  } | null;
+  /** The reservation arriving after this job, if any — the real deadline. */
+  nextArrival: { id: ID; reference: string; checkIn: CalendarDate } | null;
+};
+
+export type HousekeepingBoard = {
+  from: CalendarDate;
+  to: CalendarDate;
+  tasks: TaskWithContext[];
+  staff: Staff[];
+  counts: Record<TaskStatus, number>;
+  /** Jobs due today or earlier that are not finished. */
+  overdue: number;
+  /** Same-day turnovers in the window — the ones that go wrong. */
+  sameDay: number;
+  unassigned: number;
 };

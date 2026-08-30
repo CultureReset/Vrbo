@@ -19,7 +19,25 @@ export function findPayment(id: string, db: Db = defaultDb()): Payment | undefin
   return decode<Payment>(db.get('SELECT * FROM payments WHERE id = ?', [id]), paymentCodec);
 }
 
-export type NewPayment = Omit<Payment, 'id' | 'createdAt' | 'updatedAt'>;
+/** Lookup by OUR idempotency key — how a webhook finds the payment it means. */
+export function findPaymentByExternalRef(ref: string, db: Db = defaultDb()): Payment | undefined {
+  return decode<Payment>(db.get('SELECT * FROM payments WHERE external_ref = ?', [ref]), paymentCodec);
+}
+
+/** Lookup by the PROCESSOR's charge id, for events that omit our metadata. */
+export function findPaymentByProviderRef(ref: string, db: Db = defaultDb()): Payment | undefined {
+  return decode<Payment>(db.get('SELECT * FROM payments WHERE provider_ref = ?', [ref]), paymentCodec);
+}
+
+/**
+ * The processor columns are optional at creation: a payment row exists before
+ * anyone is charged, and the database supplies the defaults.
+ */
+export type NewPayment = Omit<
+  Payment,
+  'id' | 'createdAt' | 'updatedAt' | 'provider' | 'providerRef' | 'instrumentToken' | 'brand' | 'clientSecret'
+> &
+  Partial<Pick<Payment, 'provider' | 'providerRef' | 'instrumentToken' | 'brand' | 'clientSecret'>>;
 
 export function createPayment(input: NewPayment, db: Db = defaultDb()): Payment {
   const ts = nowISO();
@@ -62,7 +80,8 @@ export function listRefunds(bookingId: string, db: Db = defaultDb()): Refund[] {
 }
 
 export function createRefund(
-  input: Omit<Refund, 'id' | 'createdAt' | 'updatedAt'>,
+  input: Omit<Refund, 'id' | 'createdAt' | 'updatedAt' | 'provider' | 'providerRef'> &
+    Partial<Pick<Refund, 'provider' | 'providerRef'>>,
   db: Db = defaultDb(),
 ): Refund {
   const ts = nowISO();

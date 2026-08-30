@@ -15,6 +15,7 @@ import { nowISO, today, type CalendarDate } from '@vrbo/shared/dates';
 import { notFound, unprocessable } from '@vrbo/shared/errors';
 import { db as defaultDb, type Db } from '@vrbo/db/client';
 import { bookings as bookingRepo, payments as paymentRepo } from '@vrbo/db/repositories';
+import { getPaymentProvider } from './provider.ts';
 
 /** Deterministic idempotency key: same booking + kind never charges twice. */
 function externalRefFor(bookingId: string, kind: PaymentScheduleEntry['kind'], index: number): string {
@@ -54,9 +55,14 @@ export function schedulePayments(booking: Booking, db: Db = defaultDb()): Paymen
       ),
     );
 
-    // Anything due on or before today is taken immediately.
-    for (const payment of created) {
-      if (payment.dueDate <= today()) capturePayment(payment.id, db);
+    // With the simulator, anything already due is captured inline so the
+    // booking reads as paid the moment it is made. With a live processor that
+    // would mean a network call inside a database transaction, so the rows are
+    // left scheduled and `chargeDuePayments` picks them up instead.
+    if (!getPaymentProvider().live) {
+      for (const payment of created) {
+        if (payment.dueDate <= today()) capturePayment(payment.id, db);
+      }
     }
 
     return paymentRepo.listPayments(booking.id, db);
@@ -66,9 +72,12 @@ export function schedulePayments(booking: Booking, db: Db = defaultDb()): Paymen
 export type CaptureResult = { payment: Payment; booking: Booking };
 
 /**
- * Marks a scheduled payment captured and rolls the booking's paid total
- * forward. Replace the body of this function to integrate a real processor —
- * nothing else in the platform needs to change.
+ * The ledger half of a capture: records that money HAS moved and rolls the
+ * booking's paid total forward.
+ *
+ * Deliberately synchronous and deliberately free of any network call, so it
+ * can run inside the same transaction as a booking. `chargePayment` is the
+ * async half that actually talks to the processor and then calls this.
  */
 export function capturePayment(paymentId: string, db: Db = defaultDb()): CaptureResult {
   return db.tx(() => {
@@ -140,6 +149,9 @@ export function refundPayments(
       if (refundable <= 0) continue;
 
       const slice = Math.min(refundable, remaining);
+      // The simulator settles instantly; a live processor confirms by webhook,
+      // so the refund starts pending and `submitPendingRefunds` sends it.
+      const settlesNow = !getPaymentProvider().live;
       paymentRepo.createRefund(
         {
           paymentId: payment.id,
@@ -147,8 +159,8 @@ export function refundPayments(
           amount: slice,
           currency: booking.currency,
           reason,
-          status: 'completed',
-          processedAt: nowISO(),
+          status: settlesNow ? 'completed' : 'pending',
+          processedAt: settlesNow ? nowISO() : null,
         },
         db,
       );

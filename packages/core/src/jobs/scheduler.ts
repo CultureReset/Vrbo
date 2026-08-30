@@ -14,6 +14,8 @@ import { bookings as bookingRepo, reviews as reviewRepo, users as userRepo } fro
 import { checkIn, complete, expireBooking } from '../booking/service.ts';
 import { captureDuePayments } from '../payments/service.ts';
 import { runAllPayouts } from '../payouts/service.ts';
+import { generateTurnovers } from '../housekeeping/service.ts';
+import { accounts as accountRepo } from '@vrbo/db/repositories';
 
 export type JobResult = { job: string; ran: number; detail?: Record<string, unknown> };
 
@@ -104,6 +106,20 @@ export const JOBS: Job[] = [
         ran: payouts.length,
         detail: { total: payouts.reduce((s, p) => s + p.net, 0) },
       };
+    },
+  },
+
+  {
+    name: 'generate-turnovers',
+    description: 'Creates the cleaning job for every upcoming departure that lacks one.',
+    schedule: '0 3 * * *',
+    run(asOf, db) {
+      let created = 0;
+      for (const account of accountRepo.listAccounts({ status: 'active', limit: 1000 }, db)) {
+        // Idempotent — a unique index means a second run creates nothing.
+        created += generateTurnovers(account.id, { from: asOf, to: addDays(asOf, 45) }, db).created;
+      }
+      return { job: 'generate-turnovers', ran: created };
     },
   },
 

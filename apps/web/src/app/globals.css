@@ -1214,3 +1214,21 @@ button { background: none; border: none; cursor: pointer; }
     align-items: start;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Touch targets
+
+   A mouse can hit a 36px control; a thumb reliably cannot. The 44px floor is
+   applied by pointer type rather than by width, so a touchscreen laptop gets
+   it and a desktop keeps the tighter, denser controls it was designed with.
+   -------------------------------------------------------------------------- */
+
+@media (pointer: coarse) {
+  .btn-sm,
+  .segmented button,
+  .segmented a[role='tab'],
+  .chip,
+  .icon-btn {
+    min-height: 44px;
+  }
+}
