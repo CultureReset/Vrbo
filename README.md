@@ -48,12 +48,15 @@ The sign-in page lists these and fills them in with one tap.
 
 ```
 apps/
-  api/          REST API — zero-dependency Node HTTP server, 118 routes
+  api/          REST API — zero-dependency Node HTTP server, 143 routes
   web/          Next.js app: traveler site + partner dashboard + admin console
 packages/
   shared/       Domain types, money, calendar dates, errors, password hashing
   db/           Schema, migrations, seed, repositories (every SQL statement)
   core/         Domain engine: pricing, availability, bookings, payouts, search
+android/
+  shared/       Kotlin data layer — models, JSON, HTTP, repositories (JVM, tested)
+  app/          The Compose app: every screen, traveler + host + housekeeping
 docs/           The documentation set — start with 01-architecture.md
 ```
 
@@ -83,6 +86,9 @@ implementation, one availability model, one booking state machine.
 | [07 — Mobile & Android UX](docs/07-mobile-ux.md) | The mobile interaction model, in detail |
 | [08 — Extending](docs/08-extending.md) | Swapping modules, adding fields, adding a surface |
 | [09 — Runbook](docs/09-runbook.md) | Commands, jobs, troubleshooting |
+| [10 — Housekeeping](docs/10-housekeeping.md) | Turnovers, checklists, cleaners, the task board |
+| [11 — Payments](docs/11-payments.md) | The processor seam, idempotency, webhooks, going live |
+| [12 — The Android app](docs/12-android-app.md) | Every screen, every button, and shipping to Play |
 
 ---
 
