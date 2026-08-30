@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Database — regenerate with `npm run db:reset && npm run seed:demo`
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Local environment
+.env
+.env.local
+.env.*.local
+
+# Logs and OS noise
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/

@@ -1,0 +1,13 @@
+{
+  "name": "Vrbo — Whole vacation homes",
+  "short_name": "Vrbo",
+  "description": "Book entire vacation homes with no shared spaces.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1b4a78",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,1216 @@
+/* ==========================================================================
+   Design system
+   --------------------------------------------------------------------------
+   Mobile-first throughout: every component is styled for a 390px viewport
+   first, and widened at breakpoints. The layout targets thumb reach — primary
+   actions sit in the bottom third of the screen, and destructive ones never do.
+
+   Breakpoints
+     (base)          phone,  ≤ 767px   — single column, bottom tab bar
+     ≥ 768px         tablet            — two columns, tab bar becomes a rail
+     ≥ 1128px        desktop           — content max-width, top navigation
+   ========================================================================== */
+
+:root {
+  /* --- Brand ------------------------------------------------------------ */
+  --blue-900: #0f2c4c;
+  --blue-800: #14395f;
+  --blue-700: #1b4a78;
+  --blue-600: #245d92;
+  --blue-500: #2f6fa8;
+  --blue-100: #e3edf6;
+  --blue-050: #f2f7fb;
+
+  --accent-600: #b8532c;
+  --accent-500: #d4632f;
+  --accent-100: #fbead9;
+
+  /* --- Neutrals --------------------------------------------------------- */
+  --ink-900: #10161d;
+  --ink-800: #1d2733;
+  --ink-700: #33404f;
+  --ink-600: #4d5c6d;
+  --ink-500: #6b7a8c;
+  --ink-400: #93a1b1;
+  --ink-300: #c2cbd5;
+  --ink-200: #dfe4ea;
+  --ink-100: #eef1f5;
+  --ink-050: #f7f9fb;
+  --white: #ffffff;
+
+  /* --- Status ----------------------------------------------------------- */
+  --ok-700: #1c6b45;
+  --ok-500: #2c9464;
+  --ok-100: #e2f3ea;
+  --warn-700: #8a5a00;
+  --warn-500: #c08400;
+  --warn-100: #fdf1d8;
+  --danger-700: #96261f;
+  --danger-500: #c4342b;
+  --danger-100: #fbe6e4;
+  --info-100: #e6f0fa;
+
+  /* --- Type ------------------------------------------------------------- */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
+
+  /* --- Space ------------------------------------------------------------ */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* --- Shape ------------------------------------------------------------ */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --r-full: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(16, 22, 29, 0.06), 0 1px 3px rgba(16, 22, 29, 0.04);
+  --shadow-md: 0 2px 6px rgba(16, 22, 29, 0.08), 0 4px 12px rgba(16, 22, 29, 0.06);
+  --shadow-lg: 0 8px 28px rgba(16, 22, 29, 0.14);
+  --shadow-up: 0 -2px 12px rgba(16, 22, 29, 0.1);
+
+  /* --- Chrome ----------------------------------------------------------- */
+  --header-h: 56px;
+  --tabbar-h: 60px;
+  --content-max: 1128px;
+
+  /* Safe areas for notched phones. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  --focus-ring: 0 0 0 2px var(--white), 0 0 0 4px var(--blue-500);
+}
+
+/* --------------------------------------------------------------------------
+   Reset
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--ink-800);
+  background: var(--white);
+  -webkit-font-smoothing: antialiased;
+  /* Stops iOS rubber-banding from revealing the page behind fixed chrome. */
+  overscroll-behavior-y: none;
+}
+
+h1, h2, h3, h4, h5, h6 { margin: 0; font-weight: 650; line-height: 1.25; color: var(--ink-900); }
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+
+img, svg, video { display: block; max-width: 100%; }
+
+a { color: inherit; text-decoration: none; }
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+
+button { background: none; border: none; cursor: pointer; }
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--r-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Layout primitives
+   -------------------------------------------------------------------------- */
+
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding-inline: var(--sp-4);
+}
+
+@media (min-width: 768px) {
+  .container { padding-inline: var(--sp-6); }
+}
+
+/* Main content clears the fixed header and the bottom tab bar. */
+.page {
+  flex: 1;
+  padding-top: var(--sp-4);
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-8));
+}
+
+@media (min-width: 768px) {
+  .page { padding-bottom: var(--sp-12); }
+}
+
+/*
+ * Flex and grid children default to `min-width: auto`, which means a
+ * horizontal scroller inside one can push its whole track wider than the
+ * viewport instead of scrolling within it. Resetting to 0 is what keeps the
+ * page from developing a sideways scroll on a phone.
+ */
+.stack, .stay-layout > *, .host-layout > * { min-width: 0; }
+
+.stack { display: flex; flex-direction: column; }
+.stack-1 { gap: var(--sp-1); } .stack-2 { gap: var(--sp-2); }
+.stack-3 { gap: var(--sp-3); } .stack-4 { gap: var(--sp-4); }
+.stack-6 { gap: var(--sp-6); } .stack-8 { gap: var(--sp-8); }
+
+.row { display: flex; align-items: center; gap: var(--sp-3); }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.row-wrap { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.grow { flex: 1; min-width: 0; }
+
+.grid { display: grid; gap: var(--sp-4); }
+.grid-cards { grid-template-columns: 1fr; }
+
+@media (min-width: 600px) { .grid-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 960px) { .grid-cards { grid-template-columns: repeat(3, 1fr); } }
+
+.grid-2 { grid-template-columns: 1fr; }
+@media (min-width: 768px) { .grid-2 { grid-template-columns: repeat(2, 1fr); } }
+
+.grid-stats {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: repeat(2, 1fr);
+}
+@media (min-width: 768px) { .grid-stats { grid-template-columns: repeat(4, 1fr); } }
+
+
+/* --------------------------------------------------------------------------
+   Typography helpers
+   -------------------------------------------------------------------------- */
+
+.display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; }
+.t-3xl { font-size: var(--text-3xl); line-height: 1.15; }
+.t-2xl { font-size: var(--text-2xl); line-height: 1.2; }
+.t-xl { font-size: var(--text-xl); }
+.t-lg { font-size: var(--text-lg); }
+.t-md { font-size: var(--text-md); }
+.t-sm { font-size: var(--text-sm); }
+.t-xs { font-size: var(--text-xs); }
+
+.muted { color: var(--ink-500); }
+.dim { color: var(--ink-600); }
+.strong { font-weight: 650; }
+.semibold { font-weight: 600; }
+.tabular { font-variant-numeric: tabular-nums; }
+.uppercase { text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--text-xs); font-weight: 650; }
+.center { text-align: center; }
+
+/* Clamp helpers keep card heights even without measuring text. */
+.clamp-1, .clamp-2, .clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.clamp-1 { -webkit-line-clamp: 1; line-clamp: 1; }
+.clamp-2 { -webkit-line-clamp: 2; line-clamp: 2; }
+.clamp-3 { -webkit-line-clamp: 3; line-clamp: 3; }
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--white);
+  border-bottom: 1px solid var(--ink-100);
+  padding-top: var(--safe-top);
+}
+
+.header-inner {
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--blue-700);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.logo-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--blue-700);
+  color: var(--white);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  margin-right: var(--sp-2);
+}
+
+.nav-links { display: none; gap: var(--sp-1); margin-left: var(--sp-6); }
+@media (min-width: 900px) { .nav-links { display: flex; } }
+
+.nav-link {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-full);
+  font-size: var(--text-base);
+  color: var(--ink-700);
+  transition: background 0.15s;
+}
+.nav-link:hover { background: var(--ink-050); }
+.nav-link[aria-current='page'] { background: var(--blue-050); color: var(--blue-700); font-weight: 600; }
+
+/* --------------------------------------------------------------------------
+   Bottom tab bar — the primary navigation on phones
+   -------------------------------------------------------------------------- */
+
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  background: var(--white);
+  border-top: 1px solid var(--ink-100);
+  box-shadow: var(--shadow-up);
+  padding-bottom: var(--safe-bottom);
+}
+
+@media (min-width: 768px) { .tabbar { display: none; } }
+
+.tab {
+  flex: 1;
+  height: var(--tabbar-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-500);
+  position: relative;
+  /* A 60px target comfortably exceeds the 44px minimum. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tab[aria-current='page'] { color: var(--blue-700); }
+.tab[aria-current='page'] .tab-icon { transform: translateY(-1px); }
+.tab-icon { width: 22px; height: 22px; transition: transform 0.15s; }
+
+.tab-badge {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  margin-left: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--r-full);
+  background: var(--accent-500);
+  color: var(--white);
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons
+   -------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  /* 44px minimum height — the accessibility floor for a touch target. */
+  min-height: 44px;
+  padding: var(--sp-3) var(--sp-5);
+  border-radius: var(--r-md);
+  font-size: var(--text-base);
+  font-weight: 600;
+  border: 1px solid transparent;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:active:not(:disabled) { transform: scale(0.985); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary { background: var(--blue-700); color: var(--white); }
+.btn-primary:hover:not(:disabled) { background: var(--blue-800); }
+
+.btn-accent { background: var(--accent-500); color: var(--white); }
+.btn-accent:hover:not(:disabled) { background: var(--accent-600); }
+
+.btn-secondary { background: var(--white); color: var(--ink-800); border-color: var(--ink-300); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--ink-500); background: var(--ink-050); }
+
+.btn-ghost { background: transparent; color: var(--ink-700); }
+.btn-ghost:hover:not(:disabled) { background: var(--ink-050); }
+
+.btn-danger { background: var(--danger-500); color: var(--white); }
+.btn-danger:hover:not(:disabled) { background: var(--danger-700); }
+
+.btn-sm { min-height: 36px; padding: var(--sp-2) var(--sp-3); font-size: var(--text-sm); }
+.btn-lg { min-height: 52px; font-size: var(--text-md); }
+.btn-block { width: 100%; }
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-full);
+  color: var(--ink-700);
+  transition: background 0.15s;
+}
+.icon-btn:hover { background: var(--ink-050); }
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+
+.field { display: flex; flex-direction: column; gap: var(--sp-2); }
+
+.label { font-size: var(--text-sm); font-weight: 600; color: var(--ink-700); }
+.hint { font-size: var(--text-xs); color: var(--ink-500); }
+.error-text { font-size: var(--text-xs); color: var(--danger-700); font-weight: 500; }
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: var(--sp-3);
+  border: 1px solid var(--ink-300);
+  border-radius: var(--r-md);
+  background: var(--white);
+  /* 16px prevents iOS Safari from zooming when a field is focused. */
+  font-size: 16px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+@media (min-width: 768px) { .input, .select, .textarea { font-size: var(--text-base); } }
+
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--blue-500);
+  box-shadow: 0 0 0 3px var(--blue-100);
+}
+
+.input[aria-invalid='true'], .textarea[aria-invalid='true'] {
+  border-color: var(--danger-500);
+  box-shadow: 0 0 0 3px var(--danger-100);
+}
+
+.textarea { min-height: 108px; resize: vertical; line-height: 1.5; }
+
+.select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%234d5c6d' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: var(--sp-8);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  min-height: 44px;
+}
+.checkbox-row:hover { background: var(--ink-050); }
+.checkbox-row input { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--blue-700); }
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--ink-100);
+}
+.switch-row:last-child { border-bottom: none; }
+
+/* --------------------------------------------------------------------------
+   Cards & surfaces
+   -------------------------------------------------------------------------- */
+
+.card {
+  background: var(--white);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.card-pad { padding: var(--sp-4); }
+@media (min-width: 768px) { .card-pad { padding: var(--sp-5); } }
+
+.card-header {
+  padding: var(--sp-4);
+  border-bottom: 1px solid var(--ink-100);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.panel { background: var(--ink-050); border-radius: var(--r-lg); padding: var(--sp-4); }
+
+.divider { height: 1px; background: var(--ink-100); border: none; margin: var(--sp-4) 0; }
+
+.section { padding-block: var(--sp-6); border-bottom: 1px solid var(--ink-100); }
+.section:last-child { border-bottom: none; }
+
+/* --------------------------------------------------------------------------
+   Property card
+   -------------------------------------------------------------------------- */
+
+.listing-card { position: relative; display: block; }
+
+.listing-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--ink-100);
+}
+
+.listing-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+.listing-card:hover .listing-media img { transform: scale(1.04); }
+
+.listing-body { padding-top: var(--sp-3); }
+
+.listing-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.save-btn {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink-700);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.12s;
+}
+.save-btn:active { transform: scale(0.9); }
+.save-btn[data-saved='true'] { color: var(--accent-500); }
+
+/* Horizontal snap rail used for photo galleries and destination strips. */
+.rail {
+  display: flex;
+  min-width: 0;
+  gap: var(--sp-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: var(--sp-1);
+  /* Bleed to the screen edges on phones so cards can peek. */
+  margin-inline: calc(var(--sp-4) * -1);
+  padding-inline: var(--sp-4);
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail > * { scroll-snap-align: start; flex: 0 0 auto; }
+
+@media (min-width: 768px) { .rail { margin-inline: 0; padding-inline: 0; } }
+
+/* --------------------------------------------------------------------------
+   Badges, pills, chips
+   -------------------------------------------------------------------------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-full);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  background: var(--ink-100);
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
+.badge-ok { background: var(--ok-100); color: var(--ok-700); }
+.badge-warn { background: var(--warn-100); color: var(--warn-700); }
+.badge-danger { background: var(--danger-100); color: var(--danger-700); }
+.badge-info { background: var(--info-100); color: var(--blue-700); }
+.badge-accent { background: var(--accent-100); color: var(--accent-600); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--ink-300);
+  border-radius: var(--r-full);
+  background: var(--white);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  color: var(--ink-700);
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s;
+}
+.chip:hover { border-color: var(--ink-500); }
+.chip[aria-pressed='true'] {
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+  color: var(--white);
+}
+
+.chip-rail {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(var(--sp-4) * -1);
+  padding: var(--sp-1) var(--sp-4);
+}
+.chip-rail::-webkit-scrollbar { display: none; }
+@media (min-width: 768px) { .chip-rail { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; } }
+
+/* --------------------------------------------------------------------------
+   Rating
+   -------------------------------------------------------------------------- */
+
+.rating { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.rating svg { color: var(--ink-900); }
+.stars { display: inline-flex; gap: 2px; color: var(--accent-500); }
+
+/* --------------------------------------------------------------------------
+   Sheets & modals — the mobile interaction workhorse
+   -------------------------------------------------------------------------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(16, 22, 29, 0.45);
+  animation: fade-in 0.18s ease;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 61;
+  background: var(--white);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  box-shadow: var(--shadow-lg);
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--safe-bottom);
+  animation: slide-up 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* On tablet and up the sheet becomes a centred dialog. */
+@media (min-width: 768px) {
+  .sheet {
+    left: 50%;
+    bottom: auto;
+    top: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: min(560px, calc(100vw - 48px));
+    border-radius: var(--r-xl);
+    animation: pop-in 0.18s ease;
+  }
+}
+
+.sheet-grip {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--ink-300);
+  margin: var(--sp-3) auto var(--sp-1);
+  flex-shrink: 0;
+}
+@media (min-width: 768px) { .sheet-grip { display: none; } }
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--ink-100);
+  flex-shrink: 0;
+}
+
+.sheet-body { padding: var(--sp-4); overflow-y: auto; flex: 1; }
+
+.sheet-footer {
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--ink-100);
+  display: flex;
+  gap: var(--sp-3);
+  flex-shrink: 0;
+  background: var(--white);
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes pop-in {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* --------------------------------------------------------------------------
+   Sticky booking bar — the single most important mobile control
+   -------------------------------------------------------------------------- */
+
+.booking-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  background: var(--white);
+  border-top: 1px solid var(--ink-200);
+  box-shadow: var(--shadow-up);
+  padding: var(--sp-3) var(--sp-4);
+  padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+@media (min-width: 1024px) { .booking-bar { display: none; } }
+
+/* The desktop equivalent: a card that follows the reader down the page. */
+.booking-panel { display: none; }
+@media (min-width: 1024px) {
+  .booking-panel {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-h) + var(--sp-6));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Price breakdown
+   -------------------------------------------------------------------------- */
+
+.price-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
+  font-size: var(--text-base);
+}
+.price-line .label { font-weight: 400; color: var(--ink-700); }
+.price-line-detail { font-size: var(--text-xs); color: var(--ink-500); margin-top: 2px; }
+.price-line-discount { color: var(--ok-700); font-weight: 600; }
+.price-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-top: var(--sp-3);
+  margin-top: var(--sp-2);
+  border-top: 1px solid var(--ink-200);
+  font-weight: 700;
+  font-size: var(--text-md);
+}
+
+/* --------------------------------------------------------------------------
+   Calendar (PMS grid + date picker)
+   -------------------------------------------------------------------------- */
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-dow {
+  text-align: center;
+  font-size: var(--text-xs);
+  font-weight: 650;
+  color: var(--ink-500);
+  padding-bottom: var(--sp-2);
+}
+
+.cal-day {
+  aspect-ratio: 1;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: var(--white);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  color: var(--ink-800);
+  position: relative;
+  transition: background 0.12s;
+}
+
+.cal-day:disabled { color: var(--ink-300); cursor: not-allowed; }
+.cal-day[data-status='available'] { background: var(--white); border-color: var(--ink-100); }
+.cal-day[data-status='booked'] { background: var(--blue-100); border-color: var(--blue-100); color: var(--blue-800); }
+.cal-day[data-status='blocked'] { background: var(--ink-100); color: var(--ink-400); }
+.cal-day[data-status='hold'] { background: var(--warn-100); color: var(--warn-700); }
+.cal-day[data-selected='true'] { background: var(--blue-700); border-color: var(--blue-700); color: var(--white); }
+.cal-day[data-in-range='true'] { background: var(--blue-050); border-color: var(--blue-050); }
+.cal-day[data-today='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cal-rate { font-size: 9.5px; font-weight: 600; opacity: 0.75; font-variant-numeric: tabular-nums; }
+
+/* Multi-property PMS grid scrolls horizontally with a frozen name column. */
+.pms-grid { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.pms-row { display: grid; grid-auto-flow: column; grid-auto-columns: 38px; align-items: stretch; }
+.pms-name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--white);
+  border-right: 1px solid var(--ink-200);
+  padding: var(--sp-2) var(--sp-3);
+  min-width: 148px;
+  display: flex;
+  align-items: center;
+}
+.pms-cell {
+  border: 1px solid var(--ink-100);
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Photo gallery
+   -------------------------------------------------------------------------- */
+
+.gallery-mobile { position: relative; margin-inline: calc(var(--sp-4) * -1); }
+.gallery-mobile .rail { margin: 0; padding: 0; gap: 0; }
+.gallery-mobile .rail img { width: 100vw; aspect-ratio: 4 / 3; object-fit: cover; }
+
+.gallery-counter {
+  position: absolute;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  padding: 4px var(--sp-3);
+  border-radius: var(--r-full);
+  background: rgba(16, 22, 29, 0.7);
+  color: var(--white);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.gallery-desktop { display: none; }
+@media (min-width: 768px) {
+  .gallery-mobile { display: none; }
+  .gallery-desktop {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: var(--sp-2);
+    height: 420px;
+    border-radius: var(--r-lg);
+    overflow: hidden;
+  }
+  .gallery-desktop > *:first-child { grid-row: span 2; }
+  .gallery-desktop img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+/* --------------------------------------------------------------------------
+   Messaging
+   -------------------------------------------------------------------------- */
+
+.thread { display: flex; flex-direction: column; gap: var(--sp-3); }
+
+.bubble {
+  max-width: 78%;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  font-size: var(--text-base);
+  line-height: 1.45;
+  word-break: break-word;
+}
+.bubble-them { align-self: flex-start; background: var(--ink-100); border-bottom-left-radius: var(--r-sm); }
+.bubble-me { align-self: flex-end; background: var(--blue-700); color: var(--white); border-bottom-right-radius: var(--r-sm); }
+.bubble-system {
+  align-self: center;
+  max-width: 100%;
+  background: var(--blue-050);
+  border: 1px solid var(--blue-100);
+  color: var(--blue-800);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-3) 0;
+  padding-bottom: calc(var(--sp-3) + var(--safe-bottom));
+  background: var(--white);
+  border-top: 1px solid var(--ink-100);
+}
+
+/* --------------------------------------------------------------------------
+   Tables (desktop) → cards (mobile)
+   -------------------------------------------------------------------------- */
+
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.table th {
+  text-align: left;
+  padding: var(--sp-3);
+  font-weight: 650;
+  color: var(--ink-600);
+  border-bottom: 1px solid var(--ink-200);
+  white-space: nowrap;
+}
+.table td { padding: var(--sp-3); border-bottom: 1px solid var(--ink-100); vertical-align: top; }
+.table tr:last-child td { border-bottom: none; }
+.table tbody tr:hover { background: var(--ink-050); }
+
+/* --------------------------------------------------------------------------
+   Progress & steps
+   -------------------------------------------------------------------------- */
+
+.progress { height: 6px; border-radius: var(--r-full); background: var(--ink-100); overflow: hidden; }
+.progress-fill { height: 100%; background: var(--blue-700); border-radius: var(--r-full); transition: width 0.3s ease; }
+
+.step {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--ink-200);
+  background: var(--white);
+  text-align: left;
+  width: 100%;
+}
+.step[data-complete='true'] { border-color: var(--ok-500); background: var(--ok-100); }
+.step[data-current='true'] { border-color: var(--blue-700); box-shadow: 0 0 0 3px var(--blue-100); }
+
+.step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--ink-200);
+  color: var(--ink-600);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.step[data-complete='true'] .step-dot { background: var(--ok-500); color: var(--white); }
+
+/* --------------------------------------------------------------------------
+   Stat tile
+   -------------------------------------------------------------------------- */
+
+.stat {
+  padding: var(--sp-4);
+  border: 1px solid var(--ink-200);
+  border-radius: var(--r-lg);
+  background: var(--white);
+}
+.stat-label { font-size: var(--text-xs); font-weight: 650; color: var(--ink-500); text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-value { font-size: var(--text-xl); font-weight: 700; color: var(--ink-900); font-variant-numeric: tabular-nums; margin-top: var(--sp-1); }
+.stat-delta { font-size: var(--text-xs); font-weight: 600; margin-top: 2px; }
+.stat-delta[data-dir='up'] { color: var(--ok-700); }
+.stat-delta[data-dir='down'] { color: var(--danger-700); }
+
+/* --------------------------------------------------------------------------
+   Bar chart (pure CSS — no library)
+   -------------------------------------------------------------------------- */
+
+.bars { display: flex; align-items: flex-end; gap: var(--sp-2); height: 140px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); height: 100%; justify-content: flex-end; }
+.bar {
+  width: 100%;
+  min-height: 3px;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: var(--blue-500);
+  transition: height 0.3s ease;
+}
+.bar-label { font-size: 10px; color: var(--ink-500); font-weight: 600; }
+
+/* --------------------------------------------------------------------------
+   Map
+   -------------------------------------------------------------------------- */
+
+.map {
+  position: relative;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background:
+    linear-gradient(0deg, rgba(35, 93, 146, 0.05), rgba(35, 93, 146, 0.05)),
+    repeating-linear-gradient(0deg, var(--ink-100) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, var(--ink-100) 0 1px, transparent 1px 40px),
+    var(--blue-050);
+  border: 1px solid var(--ink-200);
+}
+
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 5px var(--sp-3);
+  border-radius: var(--r-full);
+  background: var(--white);
+  border: 1px solid var(--ink-300);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink-900);
+  white-space: nowrap;
+  transition: transform 0.12s;
+}
+.map-pin:hover, .map-pin[data-active='true'] {
+  background: var(--blue-700);
+  border-color: var(--blue-700);
+  color: var(--white);
+  transform: translate(-50%, -50%) scale(1.08);
+  z-index: 2;
+}
+
+/* --------------------------------------------------------------------------
+   States
+   -------------------------------------------------------------------------- */
+
+.empty {
+  text-align: center;
+  padding: var(--sp-12) var(--sp-4);
+  color: var(--ink-500);
+}
+.empty-icon { width: 48px; height: 48px; margin: 0 auto var(--sp-4); color: var(--ink-300); }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--ink-100) 25%, var(--ink-050) 50%, var(--ink-100) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: var(--r-md);
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.alert {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.alert-error { background: var(--danger-100); color: var(--danger-700); }
+.alert-warn { background: var(--warn-100); color: var(--warn-700); }
+.alert-ok { background: var(--ok-100); color: var(--ok-700); }
+.alert-info { background: var(--info-100); color: var(--blue-800); }
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* --------------------------------------------------------------------------
+   Host shell
+   -------------------------------------------------------------------------- */
+
+.host-layout { display: block; }
+
+@media (min-width: 900px) {
+  .host-layout {
+    display: grid;
+    grid-template-columns: 232px 1fr;
+    gap: var(--sp-8);
+    align-items: start;
+  }
+}
+
+.host-nav { display: none; }
+@media (min-width: 900px) {
+  .host-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: sticky;
+    top: calc(var(--header-h) + var(--sp-4));
+  }
+}
+
+.host-nav-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: var(--text-base);
+  font-weight: 550;
+  color: var(--ink-700);
+}
+.host-nav-link:hover { background: var(--ink-050); }
+.host-nav-link[aria-current='page'] { background: var(--blue-050); color: var(--blue-700); font-weight: 650; }
+
+/* Segmented control — the mobile substitute for the host sidebar. */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ink-100);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segmented::-webkit-scrollbar { display: none; }
+.segmented button {
+  flex: 1;
+  min-height: 38px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-600);
+  white-space: nowrap;
+}
+.segmented button[aria-selected='true'] { background: var(--white); color: var(--ink-900); box-shadow: var(--shadow-sm); }
+
+/* --------------------------------------------------------------------------
+   Utilities
+   -------------------------------------------------------------------------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+ * Responsive display utilities.
+ *
+ * Each only ever HIDES, inside the breakpoint where it applies. It must never
+ * try to restore visibility with `display: revert`, because revert returns the
+ * element to its *browser default* (block, inline), not to the display its own
+ * component class set — which silently breaks any flex or grid it was using.
+ *
+ * !important is deliberate: these must beat the `display` on component classes
+ * like `.btn` and `.segmented`, which are single-class selectors of equal
+ * specificity appearing earlier in this file.
+ */
+@media (max-width: 767.98px) {
+  .hide-mobile { display: none !important; }
+}
+
+@media (min-width: 768px) {
+  .hide-desktop { display: none !important; }
+}
+
+.no-scroll { overflow: hidden; }
+.full-bleed { margin-inline: calc(var(--sp-4) * -1); }
+@media (min-width: 768px) { .full-bleed { margin-inline: 0; } }
+
+/* --------------------------------------------------------------------------
+   Listing detail layout — content column plus the sticky booking card
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .stay-layout {
+    grid-template-columns: minmax(0, 1fr) 372px !important;
+    align-items: start;
+  }
+}

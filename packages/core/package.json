@@ -1,0 +1,15 @@
+{
+  "name": "@vrbo/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./modules": "./src/modules/registry.ts",
+    "./seed-demo": "./src/seed-demo.ts"
+  },
+  "dependencies": {
+    "@vrbo/shared": "*",
+    "@vrbo/db": "*"
+  }
+}
