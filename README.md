@@ -1,202 +1,74 @@
-# Vrbo Replica — Vacation Rental Marketplace + PMS
+# Vrbo
 
-A complete, working replica of a whole-home vacation rental platform: the traveler
-site, the partner (host) dashboard with a full property management system, the
-marketplace operator console, and the REST API and domain engine underneath all
-three.
+**What it is.** A from-scratch replica of a Vrbo-style whole-home vacation rental platform: a traveler website, a partner (host) dashboard with a property management system (PMS), a marketplace admin console, a REST API, a domain engine, and a native Android app. It is a generic rental-marketplace build and is not part of the A NEXT GENT / NODE product line.
 
-Everything is modular. The commercial rules — how a nightly rate resolves, which
-discounts stack, what the tax base is, when money is taken, how search ranks — are
-each a **named module you can replace with one function call**. See
-[docs/08-extending.md](docs/08-extending.md).
+**What it does.** Travelers search stays, see a frozen price quote, book, pay on a schedule, message hosts and review. Hosts and their staff manage listings, rates, calendar, reservations, payouts, housekeeping turnovers and reviews. The admin console shows marketplace numbers and which commercial-rule module is active. Data lives in SQLite (`node:sqlite`); there is no database server.
 
----
+**Status.** Working prototype, built in one burst. All 5 commits are dated 2026-08-30 and none are newer. Payments run through a simulator by default, with a Stripe adapter written but unproven against a live account. The tests I ran here did not pass because `npm install` had not linked the workspaces (see Gaps).
 
-## Quick start
+## Where it fits
 
-```bash
-npm install          # links the workspace packages
-npm run db:reset     # creates the schema and loads demo data
-npm run seed:demo    # creates demo reservations, reviews and payouts
-npm run dev          # API on :4000, web on :3000
-```
+Standalone. It does not call Ghost, Paperclip, the approval gateway or any other A NEXT GENT service. It is closest in spirit to the booking and availability ideas in the wider product (nightly availability, a booking state machine), but shares no code with those repos that I could see.
 
-Then open <http://localhost:3000>.
+## How it works
 
-**Requires Node 22.18 or newer.** The backend runs TypeScript directly through
-Node's built-in type stripping and stores data in `node:sqlite` — there is no
-build step, no database server, and no native dependency to compile.
+1. `apps/api/src/server.ts` is a dependency-free Node HTTP server (default port 4000). It uses a small router in `apps/api/src/http/router.ts`, session auth and role checks in `http/auth.ts`, and param parsing in `http/params.ts`.
+2. Route files group the API: `routes/public.ts` (search, listings, quotes), `auth.ts`, `traveler.ts` (trips, saved, inbox, bookings), `partner.ts` (the largest: listings, rates, calendar, reservations, payouts, staff), `housekeeping.ts`, `admin.ts`, and `webhooks.ts` (payment processor events, signature-verified). Route handlers hold no SQL and no business rules.
+3. `packages/core` is the domain engine: `pricing/quote.ts` builds a quote from a rate ladder, `availability/` holds the calendar and stay rules, `booking/service.ts` runs the booking state machine and `booking/cancellation.ts` computes refunds by policy tier. `payments/` splits the payment schedule from the provider (`provider.ts` has a simulator and a Stripe adapter over `fetch`; `STRIPE_SECRET_KEY` switches it on in `configurePaymentProviderFromEnv`). `payouts/`, `reviews/`, `messaging/`, `search/` (ranking), `ical/`, `analytics/`, `onboarding/`, `housekeeping/` and `jobs/scheduler.ts` (7 named jobs, run on demand) complete it.
+4. `packages/core/src/modules/registry.ts` lists the swappable commercial rules (service fee, discounts, tax base, search ranking and so on). Each is replaced with `registerModule(name, impl)`.
+5. `packages/db` owns all SQL: three migrations, repositories per area, and seed data (12 listings). `packages/shared` has money (integer minor units), civil-date maths, errors, ids and password hashing.
+6. `apps/web` (Next.js) calls the API through `src/lib/api.ts`. The Android app in `android/` calls the same API through its own Kotlin client.
 
-### Demo accounts
+Design rules stated in the docs: money is integer minor units; stay dates are civil dates, not timestamps; nights are held in the same transaction as the reservation; the quote is frozen onto the booking; taxes are not host revenue.
 
-All use the password `Password123!`
+## What's inside
 
-| Role | Email | What it shows |
-|---|---|---|
-| Traveler | `jordan@example.com` | Trips, saved lists, messages, reviews |
-| Host — property manager | `priya@coastalescapes.example` | 3 coastal listings, full PMS |
-| Host — individual owner | `marla@whitfieldstays.example` | 2 listings, simpler account |
-| Staff — scoped access | `coord@summitstays.example` | Coordinator on 2 of 3 listings |
-| Staff — accountant | `books@coastalescapes.example` | Payout access, no listing edits |
-| Admin | `admin@vrbo.local` | Marketplace console, module registry |
-
-The sign-in page lists these and fills them in with one tap.
-
----
-
-## What's in the box
-
-```
-apps/
-  api/          REST API — zero-dependency Node HTTP server, 143 routes
-  web/          Next.js app: traveler site + partner dashboard + admin console
-packages/
-  shared/       Domain types, money, calendar dates, errors, password hashing
-  db/           Schema, migrations, seed, repositories (every SQL statement)
-  core/         Domain engine: pricing, availability, bookings, payouts, search
-android/
-  shared/       Kotlin data layer — models, JSON, HTTP, repositories (JVM, tested)
-  app/          The Compose app: every screen, traveler + host + housekeeping
-docs/           The documentation set — start with 01-architecture.md
-```
-
-### The three faces of the platform
-
-| Surface | Route prefix | Who uses it |
-|---|---|---|
-| Traveler site | `/`, `/search`, `/stays/…`, `/book/…`, `/trips`, `/saved`, `/inbox` | Guests |
-| Partner dashboard + PMS | `/host/…` | Owners, property managers, their staff |
-| Operator console | `/admin` | Marketplace staff |
-
-All three talk to the same API and the same domain engine. There is one pricing
-implementation, one availability model, one booking state machine.
-
----
-
-## Documentation
-
-| Document | What it covers |
+| Path | Contents |
 |---|---|
-| [01 — Architecture](docs/01-architecture.md) | How the layers fit together, and why |
-| [02 — Data model](docs/02-data-model.md) | Every table, every column, what it's for |
-| [03 — Traveler frontend](docs/03-traveler-frontend.md) | Every screen and section, what does what |
-| [04 — Partner dashboard & PMS](docs/04-partner-pms.md) | Onboarding, listing editor, calendar, reservations, earnings |
-| [05 — API reference](docs/05-api-reference.md) | Every endpoint, with payloads |
-| [06 — Business rules](docs/06-business-rules.md) | Pricing ladder, fees, taxes, cancellation, payouts |
-| [07 — Mobile & Android UX](docs/07-mobile-ux.md) | The mobile interaction model, in detail |
-| [08 — Extending](docs/08-extending.md) | Swapping modules, adding fields, adding a surface |
-| [09 — Runbook](docs/09-runbook.md) | Commands, jobs, troubleshooting |
-| [10 — Housekeeping](docs/10-housekeeping.md) | Turnovers, checklists, cleaners, the task board |
-| [11 — Payments](docs/11-payments.md) | The processor seam, idempotency, webhooks, going live |
-| [12 — The Android app](docs/12-android-app.md) | Every screen, every button, and shipping to Play |
+| `apps/api/` | The REST API server (about 190 route registrations across 7 route files) |
+| `apps/web/` | Next.js app: traveler pages (`search`, `stays/[id]`, `book/[id]`, `trips`, `saved`, `inbox`, `account`, `login`, `signup`), host pages (`host/*`: calendar, earnings, housekeeping, inbox, listings, onboarding, performance, reservations, reviews, settings), `admin/`; PWA manifest and icon |
+| `packages/shared/` | Types, money, dates, errors, ids, passwords, with unit tests |
+| `packages/db/` | `migrations/0001_init.sql`, `0002_housekeeping.sql`, `0003_payment_provider.sql`; repositories; seed catalog and properties; CLI (`migrate`, `seed`, `reset`, `status`) |
+| `packages/core/` | The domain engine described above, plus `cli.ts` and `seed-demo.ts` |
+| `android/shared/` | Kotlin JVM data layer: models, JSON, HTTP client, repositories, UI state, with 6 test files including a contract test against the live API |
+| `android/app/` | Jetpack Compose app: auth, home, search, listing, booking, trips, saved, inbox, account, host dashboard, calendar, listings, reservations, housekeeping screens |
+| `docs/` | 12 numbered docs (architecture, data model, frontend, PMS, API reference, business rules, mobile UX, extending, runbook, housekeeping, payments, Android) and `e2e-smoke.mjs` |
+| `scripts/dev.mjs` | Starts API and web together |
 
----
+Database: 38 tables in the migrations, including users, sessions, accounts, properties, availability_days, rate_rules, bookings, payments, refunds, payouts, conversations, messages, reviews, wishlists, tasks, task_templates and audit_events.
 
-## Commands
+## Run / deploy
 
-| Command | What it does |
-|---|---|
-| `npm run dev` | API + web together, with reload |
-| `npm run api` | API only, on :4000 |
-| `npm run web` | Web only, on :3000 |
-| `npm run db:migrate` | Apply pending migrations |
-| `npm run db:seed` | Load reference data and listings |
-| `npm run db:reset` | Drop, migrate, seed |
-| `npm run seed:demo` | Create demo bookings, reviews, payouts |
-| `npm run db:status` | Migration state and row counts |
-| `npm test` | Run the test suite |
-| `npm run jobs` | List scheduled jobs |
-| `npm run daily` | Run the daily job batch once |
-| `npm run stats` | Marketplace-wide numbers |
-| `npm run build` | Production build of the web app |
-
----
-
-## How it hangs together
+Needs Node 22.18 or newer (it runs TypeScript directly and uses `node:sqlite`).
 
 ```
-      Traveler site        Partner dashboard         Admin console
-           │                      │                        │
-           └──────────────┬───────┴────────────────────────┘
-                          │  HTTP (JSON, session cookie)
-                    ┌─────▼──────┐
-                    │  apps/api  │   routing, auth, RBAC, validation
-                    └─────┬──────┘
-                          │
-                  ┌───────▼────────┐
-                  │ packages/core  │   pricing · availability · bookings
-                  │                │   payments · payouts · search · jobs
-                  │  ┌──────────┐  │
-                  │  │ modules  │  │ ← the swappable commercial rules
-                  │  └──────────┘  │
-                  └───────┬────────┘
-                          │
-                   ┌──────▼──────┐
-                   │ packages/db │   repositories — the only SQL in the codebase
-                   └──────┬──────┘
-                          │
-                     ┌────▼────┐
-                     │ SQLite  │
-                     └─────────┘
+npm install
+npm run db:reset        # schema + reference data + 12 listings
+npm run seed:demo       # demo bookings, reviews, payouts
+npm run dev             # API :4000, web :3000
 ```
 
-Each layer only knows about the one below it. The API writes no SQL; the core
-writes no SQL; the frontend knows no business rules. Swapping the database means
-reimplementing `packages/db`, and nothing above it changes.
+Other commands: `npm run api`, `api:dev`, `web`, `build`, `start`, `db:migrate`, `db:seed`, `db:status`, `jobs`, `daily`, `modules`, `stats`, `npm test` (`node --test "packages/**/*.test.ts"`).
 
----
+Env var names: `PORT`, `HOST`, `VRBO_ALLOWED_ORIGINS`, `VRBO_API_ORIGIN`, `VRBO_DB_PATH`, `VRBO_PUBLIC_URL`, `VRBO_QUIET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PLATFORM_ACCOUNT`. The demo accounts and their shared password are listed in `docs/09-runbook.md` and on the sign-in page; they are demo seed data only.
 
-## Design decisions worth knowing
+Android: Gradle project in `android/` (`app` and `shared` modules); see `docs/12-android-app.md`. No Dockerfile, CI or hosted deployment config is in the repo.
 
-**Money is always an integer of minor units.** Never a float. Splits use an
-allocation function that provably preserves the total to the cent.
+## Last month
 
-**Stay dates are civil dates, not timestamps.** A booking is `2026-06-01` to
-`2026-06-04`, stored as text. This removes the entire class of "the reservation
-moved a day when the server timezone changed" bugs.
+Nothing. No commits since 2026-11-07. The whole history is 5 commits on 2026-08-30 (the only branch besides one other head):
 
-**Availability is the lock.** Nights are held in the same transaction that
-creates the reservation. There is no separate lock table that can drift out of
-step with what the calendar shows.
+- Built the modular marketplace and PMS (web, API, core, db).
+- Added housekeeping and a payment-processor seam.
+- Added the Android shared data layer, tested against the live API.
+- Added the Android Compose app, every screen.
+- Documented the Android app.
 
-**The quote is frozen onto the booking.** Later rate changes, new promotions or
-edited fees never alter a reservation that already exists.
+## Gaps and risks
 
-**Taxes are never host revenue.** They are collected from the guest and remitted.
-The marketplace service fee is charged to the guest, not deducted from the host.
-
-**Occupancy excludes owner-blocked nights.** A week the owner kept for themselves
-is not a week they failed to sell.
-
----
-
-## Tests
-
-```bash
-npm test
-```
-
-48 tests covering the parts that cost money when they're wrong: money
-arithmetic and allocation, calendar-date maths across DST and leap years, the
-full pricing ladder, discount strategies, tax bases and exemptions, the booking
-state machine, double-booking prevention, atomic re-dating, and refund
-calculation at every policy tier.
-
----
-
-## Status and scope
-
-This is a working replica built to be read, run and extended — not a production
-deployment. Specifically:
-
-- **Payments are simulated.** `capturePayment` is the seam where a processor goes;
-  the schedule, idempotency keys, capture ordering and refund splitting around it
-  are all real.
-- **Photos are URLs**, not an upload pipeline.
-- **The map is a schematic projection**, not a tile provider — no API key needed.
-- **Email and push notifications** are modelled as in-app messages and system
-  events rather than being sent.
-
-Everything else — the pricing engine, availability model, booking lifecycle,
-permission model, payout ledger, iCal sync, search ranking — is complete and
-enforced end to end.
+- `npm test` here failed 4 of 21 test files with `Cannot find package '@vrbo/db'`, because workspaces were not linked (I did not run `npm install`). 17 passed. Run `npm install` first.
+- Stripe adapter is tested only against a stubbed API base in `provider.test.ts`; the default is a simulator.
+- Photos are URLs, the map is a schematic, and notifications are in-app messages only (per the previous README).
+- Jobs are run explicitly (`npm run daily`); there is no scheduler process.
+- Demo credentials with a shared password are seeded, so never use the seed data in production.
+- Test files contain fake Stripe-style test strings (`provider.test.ts`); no real secrets were noticed.
